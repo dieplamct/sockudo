@@ -10,6 +10,7 @@ Current contents:
 - `opentelemetry/` for the local OTLP collector example
 - `nginx/` for reverse-proxy configs and SSL assets
 - `migrations/` for canonical fresh-schema files and backend bootstrap notes
+- `aws-ecs/` for AWS ECS Fargate + ALB deployment script and env templates
 
 Run the local OpenTelemetry example with:
 

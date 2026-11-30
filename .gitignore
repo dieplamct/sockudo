@@ -4,6 +4,12 @@ target-codex-*/
 .build/
 **/node_modules
 .env
+ops/aws-ecs/*.env
+ops/aws-ecs/terraform/.terraform/
+ops/aws-ecs/terraform/*.tfstate
+ops/aws-ecs/terraform/*.tfstate.*
+ops/aws-ecs/terraform/*.tfvars
+ops/aws-ecs/terraform/*.tfplan
 .DS_Store
 benchmark/vendor
 .idea/

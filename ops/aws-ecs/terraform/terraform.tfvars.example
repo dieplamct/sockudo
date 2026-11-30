@@ -1,0 +1,92 @@
+# =============================================================================
+# Terraform Variables for Sockudo on AWS ECS Fargate + ALB
+#
+# Copy to terraform.tfvars (gitignored) and run:
+#   cd ops/aws-ecs/terraform
+#   terraform init
+#   terraform plan
+#   terraform apply
+# =============================================================================
+
+aws_region = "ap-southeast-1"
+# aws_profile = "default"
+stack_name = "sockudo"
+
+# Optional custom service naming for ECR & ECS (defaults to stack_name)
+# service_name        = "opswiz-sockudo"
+# ecr_repository_name = "opswiz/sockudo"
+# ecs_cluster_name    = "opswiz-sockudo-cluster"
+# ecs_service_name    = "opswiz-sockudo-service"
+# ecs_task_family     = "opswiz-sockudo"
+# create_ecr_repository = true # Set false to reuse an existing ECR repo by ecr_repository_name
+
+# Extra tags applied to every Terraform-managed resource (each resource also gets a Name tag)
+# tags = {
+#   Project     = "my-project"
+#   Environment = "production"
+# }
+
+# -----------------------------------------------------------------------------
+# Reuse an existing shared ALB (read-only lookup; Terraform never modifies or
+# deletes the ALB itself — only our Target Group + Listener Rule).
+# Leave existing_alb_arn = "" to have Terraform create a new dedicated ALB.
+# -----------------------------------------------------------------------------
+existing_alb_arn  = "arn:aws:elasticloadbalancing:ap-southeast-1:123456789012:loadbalancer/app/my-alb/0123456789abcdef"
+alb_listener_port = 443 # Use 80 if your ALB only has an HTTP listener
+alb_host_headers  = ["ws.example.com"]
+# alb_path_patterns = ["/app/*", "/apps/*", "/ready", "/up", "/live"]
+# alb_rule_priority = 100
+
+# Container image & Fargate sizing
+# Set config_file = "/app/config/config.toml" if your image uses config/config.toml
+# instead of Dockerfile's default /app/config/config.json.
+# config_file   = "/app/config/config.toml"
+# metrics_port  = 9601
+# metrics_ingress_security_group_ids = ["sg-monitoring-id"]
+image_tag        = "latest"
+cpu_architecture = "X86_64" # or "ARM64" for AWS Graviton (~20% cheaper)
+task_cpu         = 512
+task_memory      = 1024
+desired_count    = 1
+
+# Optional: place Fargate tasks in private subnets (requires NAT Gateway or VPC endpoints)
+# task_subnet_ids  = ["subnet-aaa", "subnet-bbb"]
+# assign_public_ip = false
+
+# -----------------------------------------------------------------------------
+# Sockudo Runtime Environment Variables
+# Any change here shows clearly in `terraform plan` and rolls out via ECS.
+# (You can also set sockudo_env_file = "../sockudo.env" instead of/alongside this map.)
+# -----------------------------------------------------------------------------
+sockudo_env = {
+  SOCKUDO_DEFAULT_APP_ID                       = "my-app-id"
+  SOCKUDO_DEFAULT_APP_KEY                      = "my-app-key"
+  SOCKUDO_DEFAULT_APP_ENABLED                  = "true"
+  SOCKUDO_DEFAULT_APP_ENABLE_CLIENT_MESSAGES   = "true"
+  ADAPTER_DRIVER                               = "local"
+  CACHE_DRIVER                                 = "memory"
+  QUEUE_DRIVER                                 = "memory"
+  RATE_LIMITER_DRIVER                          = "memory"
+  APP_MANAGER_DRIVER                           = "memory"
+  # For DESIRED_COUNT >= 2 with ElastiCache Redis/Valkey:
+  # ADAPTER_DRIVER            = "redis"
+  # ADAPTER_FALLBACK_TO_LOCAL = "false"
+  # CACHE_DRIVER              = "redis"
+  # QUEUE_DRIVER              = "redis"
+  # RATE_LIMITER_DRIVER       = "redis"
+  # DATABASE_REDIS_MASTER_TLS_ENABLED = "true"
+}
+
+# -----------------------------------------------------------------------------
+# Production Secrets (AWS Secrets Manager ARNs, SSM Parameter Store ARNs,
+# or SSM parameter paths starting with "/" which auto-expand to full ARNs)
+# Recommended so plaintext secrets are never stored in terraform.tfstate.
+# -----------------------------------------------------------------------------
+sockudo_secrets = {
+  # SOCKUDO_DEFAULT_APP_SECRET = "arn:aws:secretsmanager:ap-southeast-1:123456789012:secret:sockudo/app-secret-AbCdEf"
+  # OPSWIZ_PROD_APP_SECRET     = "/opswiz/sockudo/production/app_secret"
+  # REDIS_URL                  = "arn:aws:secretsmanager:ap-southeast-1:123456789012:secret:sockudo/redis-url-AbCdEf"
+}
+
+# Optional: KMS key ARNs if SecureString parameters use a custom KMS CMK
+# ssm_kms_key_arns = ["arn:aws:kms:ap-southeast-1:123456789012:key/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"]
